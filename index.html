@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>お店の登録 | 行橋っち</title>
+<meta name="description" content="福岡県行橋市の地域マップアプリ「行橋っち」へのお店の登録ページです。無料で掲載できます。">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{
+    --rose:#CE6B78; --rose-dk:#AE4A5B; --rose-bg:#FDF1F2;
+    --mauve:#9678D6; --mauve-dk:#7758BE; --mauve-bg:#F6F2FD;
+    --ink:#33242E; --sub:#6B605D; --muted:#A59B98;
+    --border:#EDE8E7; --soft:#F6F3F3; --page:#FCF6F2; --white:#fff;
+    --sage:#57A67B;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    color:var(--ink); background:var(--page); line-height:1.7;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:20px 16px 64px}
+  header{text-align:center;padding:18px 0 6px}
+  header .appname{font-size:30px;font-weight:800;letter-spacing:.08em;color:var(--rose);line-height:1.2}
+  header .catch{font-size:12px;color:var(--sub);letter-spacing:.18em;margin-top:4px}
+  header .sub{font-size:14px;color:var(--sub);margin-top:10px}
+  .steps{display:flex;gap:6px;margin:22px 0 8px;list-style:none;padding:0}
+  .steps li{flex:1;text-align:center;font-size:11px;color:var(--muted);padding-top:8px;border-top:3px solid var(--border)}
+  .steps li.on{color:var(--rose-dk);font-weight:700;border-top-color:var(--rose)}
+  .steps li.done{color:var(--mauve-dk);border-top-color:var(--mauve)}
+  .card{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:22px 20px;margin-top:14px;box-shadow:0 2px 12px rgba(51,36,46,.05)}
+  .card h2{font-size:18px;margin:0 0 4px}
+  .card .lead{font-size:13px;color:var(--sub);margin:0 0 16px}
+  label{display:block;font-size:13px;font-weight:700;margin:16px 0 6px}
+  label .req{color:var(--rose-dk);font-size:11px;margin-left:4px}
+  label .opt{color:var(--muted);font-size:11px;font-weight:400;margin-left:4px}
+  input[type=email],input[type=password],input[type=text],input[type=tel],select,textarea{
+    width:100%;padding:12px 14px;font-size:15px;border:1.5px solid var(--border);border-radius:12px;
+    font-family:inherit;color:var(--ink);background:#fff;outline:none;
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--mauve)}
+  textarea{resize:vertical;min-height:84px}
+  .hint{font-size:12px;color:var(--sub);margin:6px 0 0}
+  .btn{
+    display:block;width:100%;padding:14px;font-size:15px;font-weight:700;border:none;border-radius:16px;
+    color:#fff;background:linear-gradient(135deg,#EBA3B0 0%,#CE6B78 52%,#AE4A5B 100%);
+    cursor:pointer;margin-top:22px;font-family:inherit;
+  }
+  .btn:disabled{opacity:.5;cursor:wait}
+  .btn.secondary{background:var(--white);color:var(--mauve-dk);border:1.5px solid var(--mauve);margin-top:10px}
+  .btn.mauve{background:linear-gradient(135deg,#BFA8EA 0%,#9678D6 52%,#7758BE 100%)}
+  .err{
+    display:none;background:#FDF1F2;border:1px solid #F3C6CC;color:#8F2F3D;
+    border-radius:12px;padding:12px 14px;font-size:13px;margin-top:16px;
+  }
+  .err.show{display:block}
+  .notice{
+    background:var(--mauve-bg);border:1px solid #E3D9F7;color:#4A3A78;
+    border-radius:12px;padding:12px 14px;font-size:13px;margin-top:16px;
+  }
+  .notice.rose{background:var(--rose-bg);border-color:#F3C6CC;color:#7A3440}
+  .notice.green{background:#EFF8F2;border-color:#BFE3CD;color:#2F6B47}
+  .planbox{
+    border:2px solid var(--mauve);background:var(--mauve-bg);border-radius:14px;
+    padding:14px 16px;margin-top:8px;
+  }
+  .planbox .pname{font-size:16px;font-weight:800;color:var(--mauve-dk)}
+  .planbox .pprice{font-size:22px;font-weight:800;color:var(--ink)}
+  .planbox .pdesc{font-size:12px;color:var(--sub);margin-top:2px}
+  #map{height:300px;border-radius:14px;border:1.5px solid var(--border);margin-top:8px;z-index:0}
+  .pinstate{font-size:13px;margin-top:8px;color:var(--sub)}
+  .pinstate.ok{color:#2F6B47;font-weight:700}
+  .pinstate.ng{color:#8F2F3D;font-weight:700}
+  .hidden{display:none}
+  .center{text-align:center}
+  .bigcheck{
+    width:72px;height:72px;border-radius:50%;background:#EFF8F2;margin:8px auto 14px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .meta{font-size:13px;color:var(--sub);background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:14px}
+  .meta b{color:var(--ink)}
+  footer{text-align:center;font-size:11px;color:var(--muted);margin-top:28px;line-height:1.8}
+  .logout{font-size:12px;color:var(--mauve-dk);background:none;border:none;cursor:pointer;text-decoration:underline;padding:0;font-family:inherit}
+  .leaflet-container{font-family:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="appname">行橋っち</div>
+    <div class="catch">YUKUHASHI-CHI</div>
+    <div class="sub">行橋市のお店のための登録ページです。<br>無料で地図に掲載できます。</div>
+  </header>
+
+  <ol class="steps" id="stepBar">
+    <li data-step="1">1 アカウント作成</li>
+    <li data-step="2">2 ログイン</li>
+    <li data-step="3">3 お店の情報</li>
+    <li data-step="4">4 掲載スタート</li>
+  </ol>
+
+  <!-- ============ ステップ1: アカウント作成 ============ -->
+  <section class="card" id="step1">
+    <h2>ステップ1：アカウントを作る</h2>
+    <p class="lead">メールアドレスとパスワードで、お店の管理用アカウントを作ります。</p>
+    <form id="signupForm" novalidate>
+      <label for="suName">担当者のお名前<span class="opt">任意</span></label>
+      <input type="text" id="suName" autocomplete="name" placeholder="例：田中 太郎">
+      <label for="suEmail">メールアドレス<span class="req">必須</span></label>
+      <input type="email" id="suEmail" autocomplete="email" placeholder="例：shop@example.com" required>
+      <label for="suPass">パスワード<span class="req">必須・6文字以上</span></label>
+      <input type="password" id="suPass" autocomplete="new-password" placeholder="6文字以上で入力してください" required>
+      <p class="hint">パスワードは、お店の情報を管理するときに使います。大切に保管してください。</p>
+      <div class="err" id="suErr" role="alert"></div>
+      <button class="btn" type="submit" id="suBtn">アカウントを作る</button>
+    </form>
+    <div class="notice hidden" id="suConfirm">
+      <b>確認メールを送りました。</b><br>
+      届いたメールのリンクを押して、登録を完了してください。<br>
+      メールが見つからないときは、<b>迷惑メールフォルダもご確認ください</b>。<br>
+      リンクを押したら、このページに戻って「ステップ2：ログイン」へ進んでください。
+    </div>
+    <button class="btn secondary hidden" id="toLoginBtn" type="button">ログインへ進む</button>
+    <p class="hint center" style="margin-top:16px">すでにアカウントをお持ちの方は <button class="logout" type="button" id="goLoginLink">こちらからログイン</button></p>
+  </section>
+
+  <!-- ============ ステップ2: ログイン ============ -->
+  <section class="card hidden" id="step2">
+    <h2>ステップ2：ログインする</h2>
+    <p class="lead">ステップ1で作ったメールアドレスとパスワードでログインします。</p>
+    <form id="loginForm" novalidate>
+      <label for="liEmail">メールアドレス<span class="req">必須</span></label>
+      <input type="email" id="liEmail" autocomplete="email" placeholder="例：shop@example.com" required>
+      <label for="liPass">パスワード<span class="req">必須</span></label>
+      <input type="password" id="liPass" autocomplete="current-password" placeholder="パスワードを入力してください" required>
+      <div class="err" id="liErr" role="alert"></div>
+      <button class="btn mauve" type="submit" id="liBtn">ログインする</button>
+    </form>
+    <div class="notice rose hidden" id="liConfirmHint">
+      ログインできないときは、確認メールのリンクをまだ押していない可能性があります。メールのリンクを押してから、もう一度ログインしてください。メールが見つからないときは、<b>迷惑メールフォルダもご確認ください</b>。
+    </div>
+    <p class="hint center" style="margin-top:16px">アカウントをまだ作っていない方は <button class="logout" type="button" id="goSignupLink">ステップ1へ戻る</button></p>
+  </section>
+
+  <!-- ============ ステップ3: お店の情報 ============ -->
+  <section class="card hidden" id="step3">
+    <h2>ステップ3：お店の情報を入力する</h2>
+    <p class="lead">ログイン中：<span id="loginEmail"></span>　<button class="logout" type="button" id="logoutBtn">ログアウト</button></p>
+    <form id="shopForm" novalidate>
+      <label for="shopName">お店の名前<span class="req">必須</span></label>
+      <input type="text" id="shopName" placeholder="例：カフェ ゆくはし" required>
+
+      <label for="shopGenre">ジャンル<span class="req">必須</span></label>
+      <select id="shopGenre" required></select>
+
+      <div id="subWrap" class="hidden">
+        <label for="shopSub">くわしい種類<span class="req" id="subReq">必須</span></label>
+        <select id="shopSub"></select>
+      </div>
+
+      <div id="licWrap" class="hidden">
+        <div class="notice rose" id="licNotice"></div>
+        <label for="licNo">登録番号・許可番号<span class="req">必須</span></label>
+        <input type="text" id="licNo" placeholder="例：第12345号">
+        <label for="licAuth">所属団体・登録した行政庁<span class="req">必須</span></label>
+        <input type="text" id="licAuth" placeholder="例：福岡県弁護士会">
+        <p class="hint">この業種は、運営が資格を確認してから掲載されます。確認が終わるまで、地図には表示されません。</p>
+      </div>
+
+      <label for="shopArea">住所・エリア<span class="opt">任意</span></label>
+      <input type="text" id="shopArea" placeholder="例：行橋市中央1丁目1-1">
+      <p class="hint">住所がまだ決まっていない場合は、空欄のままでも登録できます（「行橋市内」と表示されます）。</p>
+
+      <label for="shopTel">電話番号<span class="opt">任意</span></label>
+      <input type="tel" id="shopTel" autocomplete="tel" placeholder="例：0930-00-0000">
+
+      <label for="shopDesc">お店の紹介文<span class="opt">任意</span></label>
+      <textarea id="shopDesc" placeholder="例：行橋駅から歩いて3分。地元の野菜を使ったランチが自慢のカフェです。"></textarea>
+
+      <label>地図でお店の場所にピンを置く<span class="req">必須</span></label>
+      <p class="hint" style="margin-top:0">地図をタップ（クリック）するとピンが置けます。お店の場所に合わせてください。登録できるのは、行橋市中心から半径9km以内の場所です。</p>
+      <div id="map"></div>
+      <p class="pinstate" id="pinState">まだピンが置かれていません。地図をタップしてください。</p>
+
+      <label>プラン</label>
+      <div class="planbox">
+        <div class="pname">無料プラン</div>
+        <div class="pprice">0円 <span style="font-size:13px;font-weight:400;color:var(--sub)">／ずっと無料</span></div>
+        <div class="pdesc">掲載のみのプランです。写真・クーポン・予約などの機能は、全部入りプラン（月1,000円・創業メンバー価格）から使えます。プランは登録のあとでも変更できます。</div>
+      </div>
+
+      <div class="err" id="shopErr" role="alert"></div>
+      <button class="btn" type="submit" id="shopBtn">お店を登録する</button>
+    </form>
+  </section>
+
+  <!-- ============ ステップ4: 完了 ============ -->
+  <section class="card hidden center" id="step4">
+    <div class="bigcheck">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 12.5l5 5L20 6.5" stroke="#57A67B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h2 id="doneTitle">掲載が始まりました</h2>
+    <p class="lead" id="doneLead"></p>
+    <div class="meta" id="doneMeta"></div>
+    <div class="notice green" id="doneNext"></div>
+    <p class="hint" style="margin-top:16px">このページは閉じてかまいません。お店の情報の変更や、写真の追加は、アプリの「お店の管理」から行えます。</p>
+  </section>
+
+  <footer>
+    行橋っち運営<br>
+    お困りのときは、アプリ内の「運営へのお問い合わせ」からご連絡ください。
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ── Supabase（アプリと同じプロジェクト・同じ公開キー） ── */
+  var SUPABASE_URL = "https://bwskxjluxfesutoyoqzr.supabase.co";
+  var SUPABASE_ANON_KEY = "sb_publishable_srgaJAmASRkjOxqowFkLWg_WqKnT15q";
+  var CITY_ID = "yukuhashi";
+  var CITY_CENTER = { lat: 33.7295, lng: 130.9800 }; /* 行橋駅付近（アプリの CITY_CONFIG.mapCenter） */
+  var SERVICE_RADIUS_KM = 9;
+
+  var supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  /* ── ジャンル（アプリの GENRES / SUB_CATS と同じ内容） ── */
+  var GENRES = [
+    { id:"restaurant", label:"グルメ",     icon:"\u{1F37D}", lic:false },
+    { id:"beauty",     label:"美容",       icon:"\u{1F484}", lic:false },
+    { id:"service",    label:"サービス",   icon:"\u{1F6E0}", lic:false },
+    { id:"leisure",    label:"レジャー",   icon:"\u{1F3AF}", lic:false },
+    { id:"shopping",   label:"ショップ",   icon:"\u{1F6CD}", lic:false },
+    { id:"pro",        label:"士業",       icon:"\u{1F3DB}", lic:true  },
+    { id:"infra",      label:"インフラ",   icon:"\u{1F527}", lic:true  },
+    { id:"official",   label:"防災・公式", icon:"\u{1F6E1}", lic:false }
+  ];
+  var SUB_CATS = {
+    restaurant:[["yakiniku","焼肉"],["ramen","ラーメン"],["italian","イタリアン"],["izakaya","居酒屋"],["sushi","寿司"],["cafe","カフェ"],["teppan","鉄板焼"]],
+    beauty:[["hair","ヘアサロン"],["nail","ネイル"],["esthetic","エステ"],["massage","マッサージ"]],
+    service:[["cleaning","クリーニング"],["salon","理髪店"],["repair","修理"],["dental","歯科"]],
+    leisure:[["sports","スポーツ"],["yoga","ヨガ"],["game","ゲーム"],["karaoke","カラオケ"]],
+    shopping:[["vintage","古着"],["book","書店"],["food","食品"]],
+    pro:[["lawyer","弁護士"],["tax","税理士"],["judicial","司法書士"],["admin","行政書士"],["labor","社会保険労務士"],["cpa","公認会計士"],["patent","弁理士"],["surveyor","土地家屋調査士"],["appraiser","不動産鑑定士"],["consultant","中小企業診断士"]],
+    infra:[["water","水道"],["electric","電気"],["gas","ガス"],["hvac","空調・給湯"],["reform","リフォーム・建築"],["lock","鍵・防犯"],["pest","害虫・害獣"],["clean","ハウスクリーニング"],["move","引越し・運送"],["demolish","解体・不用品回収"],["garden","造園・外構"],["appliance","家電修理"],["net","通信・ネット回線"],["realestate","不動産"]],
+    official:[["shelter","避難所"],["aed","AED"],["office","公共施設"]]
+  };
+  /* 資格確認ルール（アプリの LICENSE_RULES と同じ。kind:"required" は運営確認まで非公開） */
+  var LICENSE_RULES = {
+    lawyer:{kind:"required",name:"弁護士",numLabel:"登録番号",authLabel:"所属弁護士会"},
+    tax:{kind:"required",name:"税理士",numLabel:"登録番号",authLabel:"所属税理士会"},
+    judicial:{kind:"required",name:"司法書士",numLabel:"登録番号",authLabel:"所属司法書士会"},
+    admin:{kind:"required",name:"行政書士",numLabel:"登録番号",authLabel:"所属行政書士会"},
+    labor:{kind:"required",name:"社会保険労務士",numLabel:"登録番号",authLabel:"所属社会保険労務士会"},
+    cpa:{kind:"required",name:"公認会計士",numLabel:"登録番号",authLabel:"日本公認会計士協会など"},
+    patent:{kind:"required",name:"弁理士",numLabel:"登録番号",authLabel:"日本弁理士会"},
+    surveyor:{kind:"required",name:"土地家屋調査士",numLabel:"登録番号",authLabel:"所属土地家屋調査士会"},
+    appraiser:{kind:"required",name:"不動産鑑定士",numLabel:"登録番号",authLabel:"登録先"},
+    consultant:{kind:"required",name:"中小企業診断士",numLabel:"登録番号",authLabel:"登録先"},
+    water:{kind:"required",name:"指定給水装置工事事業者",numLabel:"指定番号",authLabel:"指定した水道事業者"},
+    electric:{kind:"required",name:"登録電気工事業者",numLabel:"登録番号",authLabel:"登録した行政庁"},
+    gas:{kind:"conditional",name:"ガス事業・LPガス販売などの登録・資格",numLabel:"登録・資格の番号",authLabel:"登録した行政庁など"},
+    hvac:{kind:"conditional",name:"建設業許可（工事の規模によって必要）",numLabel:"許可番号",authLabel:"許可した行政庁"},
+    reform:{kind:"conditional",name:"建設業許可（工事の規模によって必要）",numLabel:"許可番号",authLabel:"許可した行政庁"},
+    garden:{kind:"conditional",name:"建設業許可（工事の規模によって必要）",numLabel:"許可番号",authLabel:"許可した行政庁"},
+    pest:{kind:"conditional",name:"害獣の捕獲などに必要な許可（該当する場合）",numLabel:"許可・届出の番号",authLabel:"許可した行政庁"},
+    move:{kind:"required",name:"貨物自動車運送事業の許可・届出",numLabel:"許可・届出番号",authLabel:"許可・届出先"},
+    demolish:{kind:"required",name:"解体工事業の登録／一般廃棄物収集運搬業の許可など",numLabel:"登録・許可番号",authLabel:"登録した行政庁"},
+    realestate:{kind:"required",name:"宅地建物取引業の免許",numLabel:"免許番号",authLabel:"免許した行政庁"}
+  };
+
+  /* ── ユーティリティ ── */
+  function $(id){ return document.getElementById(id); }
+  function showErr(el, msg){ el.textContent = msg; el.classList.add("show"); }
+  function hideErr(el){ el.textContent = ""; el.classList.remove("show"); }
+  function distMeters(lat1, lng1, lat2, lng2){
+    var R = 6371000, toRad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * toRad, dLng = (lng2 - lng1) * toRad;
+    var a = Math.sin(dLat/2) * Math.sin(dLat/2)
+      + Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLng/2) * Math.sin(dLng/2);
+    return 2 * R * Math.asin(Math.sqrt(a));
+  }
+  function inServiceArea(lat, lng){
+    return distMeters(CITY_CENTER.lat, CITY_CENTER.lng, lat, lng) <= SERVICE_RADIUS_KM * 1000;
+  }
+  function friendlyAuthError(e){
+    var m = String((e && e.message) || "");
+    if (/already registered|already exists|User already/i.test(m)) return "このメールアドレスは、すでに登録されています。「ログインへ進む」からログインしてください。パスワードを忘れた場合は、アプリのログイン画面から再設定できます。";
+    if (/invalid login credentials|invalid email or password/i.test(m)) return "メールアドレスかパスワードがちがいます。確認メールのリンクをまだ押していない場合も、ログインできません。";
+    if (/password.*(short|6|least)|weak/i.test(m)) return "パスワードは6文字以上で入力してください。";
+    if (/email.*invalid|invalid.*email/i.test(m)) return "メールアドレスの形式が正しくありません。もう一度ご確認ください。";
+    if (/email.*confirm|confirmation|not confirmed|email not confirmed/i.test(m)) return "まだメールアドレスの確認が終わっていません。届いた確認メールのリンクを押してから、もう一度ログインしてください。";
+    if (/network|fetch|failed/i.test(m)) return "通信に失敗しました。電波の良い場所で、もう一度お試しください。";
+    if (/rate limit|too many/i.test(m)) return "しばらくのあいだに何度も試されたため、一時的に受け付けできません。少し時間をおいてから、もう一度お試しください。";
+    return "エラーが発生しました。もう一度お試しください。";
+  }
+
+  /* ── ステップ表示 ── */
+  var currentStep = 1, mapReady = false, map = null, marker = null, pin = null;
+  function showStep(n){
+    currentStep = n;
+    [1,2,3,4].forEach(function(i){ $("step"+i).classList.toggle("hidden", i !== n); });
+    document.querySelectorAll("#stepBar li").forEach(function(li){
+      var s = Number(li.getAttribute("data-step"));
+      li.classList.toggle("on", s === n);
+      li.classList.toggle("done", s < n);
+    });
+    if (n === 3) initMap();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ── 地図（Leaflet：クリックでピン。9km圏内のみ） ── */
+  function initMap(){
+    if (mapReady) { setTimeout(function(){ map.invalidateSize(); }, 50); return; }
+    mapReady = true;
+    map = L.map("map", { zoomControl: true }).setView([CITY_CENTER.lat, CITY_CENTER.lng], 14);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+    L.circle([CITY_CENTER.lat, CITY_CENTER.lng], {
+      radius: SERVICE_RADIUS_KM * 1000, color: "#9678D6", weight: 1.5,
+      dashArray: "6 6", fillColor: "#9678D6", fillOpacity: 0.05
+    }).addTo(map).bindPopup("登録できる範囲（中心から半径9km）");
+    map.on("click", function(e){
+      var lat = e.latlng.lat, lng = e.latlng.lng;
+      if (!inServiceArea(lat, lng)) {
+        var st = $("pinState");
+        st.textContent = "この場所は、対象エリア（行橋市）の外です。行橋市内のお店の場所でピンを置き直してください。";
+        st.className = "pinstate ng";
+        return;
+      }
+      pin = { lat: lat, lng: lng };
+      if (!marker) { marker = L.marker([lat, lng]).addTo(map); }
+      else { marker.setLatLng([lat, lng]); }
+      var st2 = $("pinState");
+      st2.textContent = "ピンを置きました（緯度 " + lat.toFixed(5) + "、経度 " + lng.toFixed(5) + "）。場所がちがうときは、地図をもう一度タップしてください。";
+      st2.className = "pinstate ok";
+    });
+  }
+
+  /* ── ジャンル／サブカテゴリー／資格欄 ── */
+  var genreSel = $("shopGenre"), subSel = $("shopSub");
+  GENRES.forEach(function(g){
+    var o = document.createElement("option");
+    o.value = g.id; o.textContent = g.label;
+    genreSel.appendChild(o);
+  });
+  function refreshSub(){
+    var g = genreSel.value;
+    var subs = SUB_CATS[g] || [];
+    subSel.innerHTML = "";
+    var none = document.createElement("option");
+    none.value = ""; none.textContent = "指定しない";
+    subSel.appendChild(none);
+    subs.forEach(function(pair){
+      var o = document.createElement("option");
+      o.value = pair[0]; o.textContent = pair[1];
+      subSel.appendChild(o);
+    });
+    var needsLic = GENRES.some(function(x){ return x.id === g && x.lic; });
+    $("subWrap").classList.toggle("hidden", subs.length === 0);
+    $("subReq").style.display = needsLic ? "" : "none";
+    refreshLic();
+  }
+  function refreshLic(){
+    var sub = subSel.value;
+    var rule = LICENSE_RULES[sub];
+    var wrap = $("licWrap");
+    if (!rule) { wrap.classList.add("hidden"); return; }
+    wrap.classList.remove("hidden");
+    $("licNotice").innerHTML = "<b>" + rule.name + "の登録には、資格の確認が必要です。</b><br>登録番号と所属先を入力してください。運営が確認してから掲載されます。";
+    document.querySelector('label[for="licNo"]').firstChild.textContent = rule.numLabel;
+    document.querySelector('label[for="licAuth"]').firstChild.textContent = rule.authLabel;
+  }
+  genreSel.addEventListener("change", refreshSub);
+  subSel.addEventListener("change", refreshLic);
+  refreshSub();
+
+  /* ── ステップ1：アカウント作成 ── */
+  $("signupForm").addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    hideErr($("suErr"));
+    var name = $("suName").value.trim();
+    var email = $("suEmail").value.trim();
+    var pass = $("suPass").value;
+    if (!email || email.indexOf("@") < 0) { showErr($("suErr"), "メールアドレスを正しく入力してください。"); return; }
+    if (!pass || pass.length < 6) { showErr($("suErr"), "パスワードは6文字以上で入力してください。"); return; }
+    var btn = $("suBtn"); btn.disabled = true; btn.textContent = "作成しています…";
+    try {
+      /* カスタムの emailRedirectTo は付けない（プロジェクトの許可リストはデモリンクのみのため）。
+         確認メールのリンクは Supabase の既定の遷移先へ行き、ユーザーはこのページへ戻ってログインする。 */
+      var res = await supabase.auth.signUp({
+        email: email, password: pass,
+        options: { data: { name: name || "" } }
+      });
+      if (res.error) throw res.error;
+      /* 既存アドレスでの再登録は、identities が空で返る場合がある */
+      if (res.data && res.data.user && Array.isArray(res.data.user.identities) && res.data.user.identities.length === 0) {
+        showErr($("suErr"), "このメールアドレスは、すでに登録されています。「ログインへ進む」からログインしてください。");
+        return;
+      }
+      if (res.data && res.data.session) {
+        /* メール確認が無効な場合：そのままログイン済みになる */
+        await afterLogin(res.data.session.user);
+        return;
+      }
+      /* メール確認が有効な場合：確認待ちの案内を出す */
+      $("signupForm").classList.add("hidden");
+      $("suConfirm").classList.remove("hidden");
+      $("toLoginBtn").classList.remove("hidden");
+      $("liEmail").value = email;
+    } catch (e) {
+      showErr($("suErr"), friendlyAuthError(e));
+    } finally {
+      btn.disabled = false; btn.textContent = "アカウントを作る";
+    }
+  });
+  $("toLoginBtn").addEventListener("click", function(){ showStep(2); });
+  $("goLoginLink").addEventListener("click", function(){ showStep(2); });
+  $("goSignupLink").addEventListener("click", function(){ showStep(1); });
+
+  /* ── ステップ2：ログイン ── */
+  $("loginForm").addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    hideErr($("liErr")); $("liConfirmHint").classList.add("hidden");
+    var email = $("liEmail").value.trim();
+    var pass = $("liPass").value;
+    if (!email || email.indexOf("@") < 0) { showErr($("liErr"), "メールアドレスを正しく入力してください。"); return; }
+    if (!pass) { showErr($("liErr"), "パスワードを入力してください。"); return; }
+    var btn = $("liBtn"); btn.disabled = true; btn.textContent = "ログインしています…";
+    try {
+      var res = await supabase.auth.signInWithPassword({ email: email, password: pass });
+      if (res.error) throw res.error;
+      await afterLogin(res.data.user);
+    } catch (e) {
+      showErr($("liErr"), friendlyAuthError(e));
+      $("liConfirmHint").classList.remove("hidden");
+    } finally {
+      btn.disabled = false; btn.textContent = "ログインする";
+    }
+  });
+
+  async function afterLogin(user){
+    if (!user) {
+      var s = await supabase.auth.getUser();
+      user = s.data && s.data.user;
+    }
+    if (!user) { showStep(2); return; }
+    window.__currentUser = user;
+    $("loginEmail").textContent = user.email || "";
+    showStep(3);
+  }
+  $("logoutBtn").addEventListener("click", async function(){
+    await supabase.auth.signOut();
+    window.__currentUser = null;
+    $("loginForm").reset();
+    showStep(2);
+  });
+
+  /* ── ステップ3：お店の登録 ── */
+  $("shopForm").addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    hideErr($("shopErr"));
+    var user = window.__currentUser;
+    if (!user) {
+      var s = await supabase.auth.getUser();
+      user = s.data && s.data.user;
+      window.__currentUser = user;
+    }
+    if (!user) { showErr($("shopErr"), "ログインの有効期限が切れました。もう一度ログインしてください。"); showStep(2); return; }
+
+    var name = $("shopName").value.trim();
+    var genre = genreSel.value;
+    var sub = subSel.value || null;
+    var rule = sub ? LICENSE_RULES[sub] : null;
+    var licNo = $("licNo").value.trim();
+    var licAuth = $("licAuth").value.trim();
+    var area = $("shopArea").value.trim();
+    var tel = $("shopTel").value.trim();
+    var desc = $("shopDesc").value.trim();
+
+    if (!name) { showErr($("shopErr"), "お店の名前を入力してください。"); return; }
+    if (!genre) { showErr($("shopErr"), "ジャンルを選んでください。"); return; }
+    var genreObj = GENRES.find(function(x){ return x.id === genre; });
+    if (genreObj && genreObj.lic && !sub) { showErr($("shopErr"), "くわしい種類を選んでください。"); return; }
+    if (rule && (!licNo || !licAuth)) { showErr($("shopErr"), "資格の「" + rule.numLabel + "」と「" + rule.authLabel + "」を入力してください。"); return; }
+    if (!pin) { showErr($("shopErr"), "地図でお店の場所にピンを置いてください。"); return; }
+    if (!inServiceArea(pin.lat, pin.lng)) { showErr($("shopErr"), "ピンの場所が、対象エリア（行橋市）の外です。行橋市内のお店の場所でピンを置き直してください。"); return; }
+
+    var btn = $("shopBtn"); btn.disabled = true; btn.textContent = "登録しています…";
+    try {
+      /* アプリの sbShopToRow と同じ対応づけ（PinRegisterModal の新規登録と同じ初期値）。
+         id はアプリと同じく Date.now() を使う（shops.id は bigint 主キーで既定値なし）。 */
+      var row = {
+        id: Date.now(),
+        genre_id: genre,
+        sub: sub,
+        lic_sub: rule ? sub : null,
+        name: name,
+        area: area || "行橋市内",
+        lat: pin.lat,
+        lng: pin.lng,
+        rating: 0,
+        review_count: 0,
+        price: "¥¥",
+        emoji: genreObj ? genreObj.icon : null,
+        tags: [genre],
+        description: desc || name,
+        discount: null,
+        plan: "free",
+        comp: false,
+        comp_from: null,
+        comp_until: null,
+        comp_period: null,
+        comp_reason: null,
+        photos: [],
+        hours: "未設定",
+        tel: tel || null,
+        catchcopy: "",
+        coupon: null,
+        coupon_qr_only: false,
+        likes: 0,
+        business_days: [0,1,2,3,4,5,6],
+        open_time: 600,
+        close_time: 1200,
+        booking_enabled: true,
+        temporary_close: false,
+        temporary_open: false,
+        feats: [],
+        license: rule ? { no: licNo, authority: licAuth, verified: false } : null,
+        booking: null,
+        is_admin_pin: false,
+        city_id: CITY_ID,
+        owner_id: user.id
+      };
+      var res = await supabase.from("shops").insert([row]);
+      if (res.error) throw res.error;
+      showDone(name, genreObj ? genreObj.label : genre, !!rule);
+    } catch (e) {
+      var m = String((e && e.message) || "");
+      if (/row-level security|RLS|permission|not authorized/i.test(m)) {
+        showErr($("shopErr"), "登録の権限が確認できませんでした。ログインし直して、もう一度お試しください。");
+      } else if (/duplicate key|already exists/i.test(m)) {
+        showErr($("shopErr"), "登録が重複しました。もう一度お試しください。");
+      } else if (/network|fetch|failed/i.test(m)) {
+        showErr($("shopErr"), "通信に失敗しました。電波の良い場所で、もう一度お試しください。");
+      } else {
+        showErr($("shopErr"), "登録できませんでした。もう一度お試しください。");
+      }
+    } finally {
+      btn.disabled = false; btn.textContent = "お店を登録する";
+    }
+  });
+
+  function showDone(shopName, genreLabel, needsLicenseCheck){
+    $("doneTitle").textContent = needsLicenseCheck ? "登録を受け付けました" : "掲載が始まりました";
+    $("doneLead").textContent = needsLicenseCheck
+      ? "運営が資格の確認をしてから、地図に掲載されます。確認が終わるまで、しばらくお待ちください。"
+      : "お店の登録が完了し、地図への掲載が始まりました。";
+    $("doneMeta").innerHTML =
+      "<b>" + escapeHtml(shopName) + "</b>（" + escapeHtml(genreLabel) + "）<br>" +
+      "プラン：無料プラン（0円）";
+    $("doneNext").innerHTML = needsLicenseCheck
+      ? "営業時間や写真などの詳しい情報は、掲載が始まったあと、アプリの「お店の管理」から追加できます。"
+      : "営業時間や写真などの詳しい情報は、アプリの「お店の管理」から追加できます。";
+    showStep(4);
+  }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+
+  /* ── 起動時：ログイン済みならステップ3へ ── */
+  (async function(){
+    try {
+      var s = await supabase.auth.getSession();
+      if (s.data && s.data.session && s.data.session.user) {
+        await afterLogin(s.data.session.user);
+      } else {
+        showStep(1);
+      }
+    } catch (e) {
+      showStep(1);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
