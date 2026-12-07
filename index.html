@@ -325,8 +325,8 @@
     }).addTo(map);
     L.circle([CITY_CENTER.lat, CITY_CENTER.lng], {
       radius: SERVICE_RADIUS_KM * 1000, color: "#9678D6", weight: 1.5,
-      dashArray: "6 6", fillColor: "#9678D6", fillOpacity: 0.05
-    }).addTo(map).bindPopup("登録できる範囲（中心から半径9km）");
+      dashArray: "6 6", fillColor: "#9678D6", fillOpacity: 0.05, interactive: false
+    }).addTo(map);
     map.on("click", function(e){
       var lat = e.latlng.lat, lng = e.latlng.lng;
       if (!inServiceArea(lat, lng)) {
