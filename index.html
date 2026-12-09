@@ -540,6 +540,13 @@
         city_id: CITY_ID,
         owner_id: user.id
       };
+      /* 創業メンバー判定（2026-12-09）：その市の掲載店が50店未満なら創業メンバー。
+         数えられない場合は、安全側で創業メンバーとして登録する
+         （最終的な付け外しは運営の管理画面で調整できる）。 */
+      try {
+        var cnt = await supabase.from("shops").select("id", { count: "exact", head: true }).eq("city_id", CITY_ID).eq("is_admin_pin", false);
+        row.founding_member = !(cnt && typeof cnt.count === "number") || cnt.count < 50;
+      } catch (e2) { row.founding_member = true; }
       var res = await supabase.from("shops").insert([row]);
       if (res.error) throw res.error;
       showDone(name, genreObj ? genreObj.label : genre, !!rule);
