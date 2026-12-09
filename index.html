@@ -393,11 +393,12 @@
     if (!pass || pass.length < 6) { showErr($("suErr"), "パスワードは6文字以上で入力してください。"); return; }
     var btn = $("suBtn"); btn.disabled = true; btn.textContent = "作成しています…";
     try {
-      /* カスタムの emailRedirectTo は付けない（プロジェクトの許可リストはデモリンクのみのため）。
-         確認メールのリンクは Supabase の既定の遷移先へ行き、ユーザーはこのページへ戻ってログインする。 */
+      /* 確認メールのリンクを開いた後は、この登録ページに戻ってログインを
+         続けられるよう、遷移先にこのページ自身を指定する
+         （Supabase の許可リストに登録済み）。 */
       var res = await supabase.auth.signUp({
         email: email, password: pass,
-        options: { data: { name: name || "" } }
+        options: { data: { name: name || "" }, emailRedirectTo: "https://yukuhashicchi.github.io/register/" }
       });
       if (res.error) throw res.error;
       /* 既存アドレスでの再登録は、identities が空で返る場合がある */
