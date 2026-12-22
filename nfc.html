@@ -3,29 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>行橋っち｜お店のページ、入力なしで作れます</title>
+<title>行橋っち</title>
 <style>
-  body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;background:#faf7ff;color:#2b2438}
-  .wrap{max-width:480px;margin:0 auto;padding:28px 20px 40px}
-  h1{font-size:26px;line-height:1.4;margin:8px 0 6px}
-  .lead{color:#5a5170;line-height:1.7;margin:0 0 22px}
-  a.btn{display:block;text-decoration:none;text-align:center;font-weight:700;font-size:17px;
-        padding:16px;border-radius:14px;margin:12px 0}
+  body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;
+       background:linear-gradient(160deg,#f3eaff,#ffeef6);color:#2b2438;min-height:100vh}
+  .wrap{max-width:480px;margin:0 auto;padding:36px 20px 40px;text-align:center}
+  .logo{font-size:40px;font-weight:800;letter-spacing:.04em}
+  .catch{font-size:19px;font-weight:700;line-height:1.6;margin:14px 0 6px}
+  .sub{color:#6b6085;line-height:1.7;margin:0 0 26px;font-size:15px}
+  a.btn{display:flex;align-items:center;gap:14px;text-decoration:none;text-align:left;
+        font-weight:800;font-size:19px;padding:20px;border-radius:18px;margin:14px 0;
+        box-shadow:0 6px 18px rgba(90,60,160,.14)}
+  a.btn small{display:block;font-weight:600;font-size:13px;opacity:.85;margin-top:3px}
+  .icon{font-size:30px;line-height:1}
+  .pdf{background:#7c5cd6;color:#fff}
   .line{background:#06c755;color:#fff}
-  .main{background:#7c5cd6;color:#fff}
-  .sub{background:#fff;color:#4a3d75;border:2px solid #ddd2f5}
-  .note{font-size:13px;color:#8a81a3;line-height:1.7;margin-top:20px}
+  .reg{background:#fff;color:#4a3d75}
+  .insta{background:#fff;color:#4a3d75}
+  .note{font-size:13px;color:#8a81a3;margin-top:22px;line-height:1.7}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>行橋っち</h1>
-  <p class="lead">行橋のお店が地図で見つかるアプリです。お店のページは、入力なしでこちらが用意します。無料から始められて、いつでもやめられます。</p>
-  <a class="btn main" href="yukuhashi-sales.pdf">お店向け資料を見る（PDF）</a>
-  <a class="btn sub" href="https://yukuhashicchi.github.io/register/">URLを送るだけ登録</a>
-  <a class="btn line" href="https://line.me/ti/p/EwaoAVGlNx">LINEで相談する</a>
-  <a class="btn sub" href="https://www.instagram.com/yukuhashicchi/">Instagramでお店紹介を見る</a>
-  <p class="note">営業資料は訪問時にお見せします。気になることはLINEで気軽にどうぞ。</p>
+  <div class="logo">行橋っち</div>
+  <p class="catch">お店のページ、<br>入力なしで作れます</p>
+  <p class="sub">無料から・いつでもやめられる</p>
+
+  <a class="btn pdf" href="yukuhashi-sales.pdf"><span class="icon">📄</span><span>資料を見る<small>料金とできることが分かります</small></span></a>
+  <a class="btn line" href="https://line.me/ti/p/EwaoAVGlNx"><span class="icon">💬</span><span>LINEで相談<small>気軽にどうぞ</small></span></a>
+  <a class="btn reg" href="https://yukuhashicchi.github.io/register/"><span class="icon">🔗</span><span>URLを送るだけ登録<small>入力は、いりません</small></span></a>
+  <a class="btn insta" href="https://www.instagram.com/yukuhashicchi/"><span class="icon">📷</span><span>お店紹介を見る<small>Instagram</small></span></a>
+
+  <p class="note">行橋のお店が地図で見つかるアプリです</p>
 </div>
 </body>
 </html>
