@@ -103,9 +103,23 @@
   <!-- ============ URLを送るだけ登録 ============ -->
   <section class="card">
     <h2>入力が面倒な方へ：URLを送るだけでも登録できます</h2>
-    <p class="lead">食べログ、ホットペッパービューティー、求人サイトなど、すでに他で掲載しているページがあれば、そのURLを送ってください。店名・住所・営業時間などを参考に、こちらでお店ページの下書きを用意します。写真は、お店のスマホにあるものを数枚送っていただければ大丈夫です。内容を確認していただいてから掲載します。</p>
-    <a class="btn mauve" style="display:block;text-align:center;text-decoration:none" href="mailto:abyssing@muse.ai?subject=%E8%A1%8C%E6%A9%8B%E3%81%A3%E3%81%A1%20URL%E3%82%92%E9%80%81%E3%82%8B%E3%81%A0%E3%81%91%E7%99%BB%E9%8C%B2&body=%E3%81%8A%E5%BA%97%E3%81%AE%E5%90%8D%E5%89%8D%EF%BC%9A%0A%E6%8E%B2%E8%BC%89%E4%B8%AD%E3%81%AE%E3%83%9A%E3%83%BC%E3%82%B8%E3%81%AEURL%EF%BC%9A%0A%E3%81%8A%E5%90%8D%E5%89%8D%EF%BC%9A%0A%E9%9B%BB%E8%A9%B1%E7%95%AA%E5%8F%B7%EF%BC%9A">URLを送って登録を頼む</a>
-    <p class="hint">写真はこのメールに添付して送ってください。他サイトの写真や文章をそのまま転載することはしません。</p>
+    <p class="lead">食べログ、ホットペッパービューティー、求人サイトなど、すでに他で掲載しているページがあれば、そのURLを送ってください。店名・住所・営業時間などを参考に、こちらでお店ページを用意してご連絡します。2027年3月末までは全部無料です。写真は、ご連絡のときにスマホの写真を数枚送っていただければ大丈夫です。</p>
+    <form id="urlRegForm" novalidate>
+      <label for="urUrl">掲載中のページのURL<span class="req">必須</span></label>
+      <input type="text" id="urUrl" inputmode="url" placeholder="https://…">
+      <label for="urShop">お店の名前<span class="opt">任意</span></label>
+      <input type="text" id="urShop" placeholder="お店の名前">
+      <label for="urName">担当者のお名前<span class="opt">任意</span></label>
+      <input type="text" id="urName" autocomplete="name" placeholder="例：田中 太郎">
+      <label for="urTel">電話番号<span class="opt">電話かメールのどちらか必須</span></label>
+      <input type="tel" id="urTel" autocomplete="tel" placeholder="電話番号">
+      <label for="urEmail">メールアドレス</label>
+      <input type="email" id="urEmail" autocomplete="email" placeholder="例：shop@example.com">
+      <div class="err" id="urErr" role="alert"></div>
+      <div class="notice green hidden" id="urDone"><b>受け付けました。</b><br>運営がお店ページを用意して、ご連絡先へご連絡します。2027年3月末までは全部無料で使えます。</div>
+      <button class="btn mauve" type="submit" id="urBtn">URLを送って登録を頼む</button>
+    </form>
+    <p class="hint">他サイトの写真や文章をそのまま転載することはしません。</p>
   </section>
 
   <!-- ============ ステップ1: アカウント作成 ============ -->
@@ -606,6 +620,38 @@
       showStep(1);
     }
   })();
+
+  /* ── URLを送るだけ登録（アプリと同じ受け付け url_registrations） ── */
+  var urForm = document.getElementById("urlRegForm");
+  if (urForm) urForm.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var url = document.getElementById("urUrl").value.trim();
+    var tel = document.getElementById("urTel").value.trim();
+    var email = document.getElementById("urEmail").value.trim();
+    var err = document.getElementById("urErr");
+    var btn = document.getElementById("urBtn");
+    function fail(m){ err.textContent = m; err.classList.add("show"); }
+    err.classList.remove("show");
+    if (!/^https?:\/\/[^\s]+\.[^\s]+/.test(url)) return fail("掲載中のページのURLを入力してください（https:// から始まるもの）。");
+    if (!tel && !email) return fail("ご連絡先として、電話番号かメールアドレスのどちらかを入力してください。");
+    btn.disabled = true; btn.textContent = "送信中…";
+    supabase.from("url_registrations").insert({
+      id: "url-" + Date.now() + "-" + Math.random().toString(36).slice(2,8),
+      url: url,
+      shop_name: document.getElementById("urShop").value.trim() || null,
+      contact_name: document.getElementById("urName").value.trim() || null,
+      contact_tel: tel || null,
+      contact_email: email || null,
+      source: "register_page",
+      status: "pending",
+      city_id: CITY_ID
+    }).then(function(res){
+      btn.disabled = false; btn.textContent = "URLを送って登録を頼む";
+      if (res.error) return fail("送信できませんでした。通信環境を確認して、もう一度お試しください。");
+      document.getElementById("urDone").classList.remove("hidden");
+      urForm.reset();
+    });
+  });
 })();
 </script>
 </body>
